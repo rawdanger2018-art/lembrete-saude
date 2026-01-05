@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lembrete de Remédio e Água</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f80ed">
+<style>
+body{font-family:Arial;background:#f5f7fb;padding:16px}
+h1{color:#2f80ed}
+.card{background:#fff;padding:16px;border-radius:12px;margin-bottom:16px}
+input,button,label{width:100%;padding:10px;margin-top:8px;border-radius:8px}
+button{background:#2f80ed;color:#fff;border:none;font-size:16px}
+li{margin-top:6px}
+.toggle{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+
+<h1>💊 Lembrete de Saúde</h1>
+
+<div class="card">
+<input id="nome" placeholder="Nome do remédio">
+<input id="hora" type="time">
+<button onclick="add()">Adicionar remédio</button>
+</div>
+
+<div class="card">
+<h3>💧 Água</h3>
+<div class="toggle">
+<input type="checkbox" id="agua">
+<label for="agua">Lembrete a cada 30 minutos</label>
+</div>
+</div>
+
+<div class="card">
+<ul id="lista"></ul>
+</div>
+
+<script>
+if(Notification.permission!=="granted"){
+ Notification.requestPermission();
+}
+
+let dados = JSON.parse(localStorage.getItem("dados")||"[]");
+let aguaAtivo = JSON.parse(localStorage.getItem("agua")||"false");
+document.getElementById("agua").checked = aguaAtivo;
+
+document.getElementById("agua").onchange = e=>{
+ aguaAtivo = e.target.checked;
+ localStorage.setItem("agua",JSON.stringify(aguaAtivo));
+}
+
+function add(){
+ const nome=document.getElementById("nome").value;
+ const hora=document.getElementById("hora").value;
+ if(!nome||!hora)return alert("Preencha tudo");
+ dados.push({nome,hora});
+ localStorage.setItem("dados",JSON.stringify(dados));
+ render();
+}
+
+function render(){
+ lista.innerHTML="";
+ dados.forEach(d=>{
+  const li=document.createElement("li");
+  li.innerText=d.nome+" - "+d.hora;
+  lista.appendChild(li);
+ });
+}
+render();
+
+let ultimoAgua=0;
+
+setInterval(()=>{
+ const agora=new Date();
+ const h=agora.toTimeString().slice(0,5);
+
+ dados.forEach(d=>{
+  if(d.hora===h){
+   new Notification("Hora do remédio 💊",{body:d.nome});
+  }
+ });
+
+ if(aguaAtivo){
+  const t=agora.getTime();
+  if(t-ultimoAgua>=30*60000){
+   new Notification("Hora de beber água 💧",{body:"Beba um copo de água"});
+   ultimoAgua=t;
+  }
+ }
+},60000);
+</script>
+
+</body>
+</html>
